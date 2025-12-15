@@ -14,7 +14,8 @@ export const ListView: React.FC<Props> = ({ todos, onToggle, onDelete }) => {
   const completedTodos = useMemo(() => todos.filter(t => t.completed), [todos]);
 
   return (
-    <div className="h-full overflow-y-auto no-scrollbar pb-24 px-4 pt-4">
+    // Increased padding bottom and ensured overflow-y-auto is active
+    <div className="h-full overflow-y-auto touch-scroll pb-64 px-4 pt-4">
       <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6 transition-colors">All Tasks</h1>
       
       <div className="mb-8">

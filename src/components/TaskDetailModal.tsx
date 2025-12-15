@@ -1,144 +1,132 @@
 import React, { useState, useEffect } from 'react';
-import { Todo, RepeatType } from '../types';
-import { X, Calendar, Clock, AlignLeft, Repeat } from 'lucide-react';
+import { Todo } from '../types';
+import { X, Calendar, Clock, AlignLeft } from 'lucide-react';
 
 interface Props {
-  todo: Todo | null;
   isOpen: boolean;
+  todo: Todo | null;
   onClose: () => void;
-  onSave: (updatedTodo: Todo) => void;
+  onSave: (todo: Todo) => void;
 }
 
-export const TaskDetailModal: React.FC<Props> = ({ todo, isOpen, onClose, onSave }) => {
-  const [editedTodo, setEditedTodo] = useState<Todo | null>(null);
+export const TaskDetailModal: React.FC<Props> = ({ isOpen, todo, onClose, onSave }) => {
+  const [text, setText] = useState('');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [description, setDescription] = useState('');
 
   useEffect(() => {
-    setEditedTodo(todo);
+    if (todo) {
+      setText(todo.text);
+      setDate(todo.date);
+      setTime(todo.time || '');
+      setEndTime(todo.endTime || '');
+      setDescription(todo.description || '');
+    }
   }, [todo]);
 
-  if (!isOpen || !editedTodo) return null;
-
-  const handleChange = (field: keyof Todo, value: any) => {
-    setEditedTodo(prev => prev ? { ...prev, [field]: value } : null);
+  const handleSave = () => {
+    if (todo) {
+      onSave({
+        ...todo,
+        text,
+        date,
+        time: time || undefined,
+        endTime: endTime || undefined,
+        description: description || undefined
+      });
+      onClose();
+    }
   };
 
+  if (!isOpen || !todo) return null;
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity" 
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity" 
         onClick={onClose}
       />
 
-      {/* Modal Card */}
-      <div className="bg-white dark:bg-[#1C1C1E] w-full max-w-md rounded-3xl shadow-2xl p-6 relative z-10 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto no-scrollbar transition-colors">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">任務詳情</h2>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-full transition-colors">
-            <X size={20} />
-          </button>
+      {/* Modal Content */}
+      <div className="relative bg-white dark:bg-[#1C1C1E] w-full sm:w-[400px] sm:rounded-3xl rounded-t-3xl shadow-2xl overflow-hidden animate-slide-up sm:animate-scale-in">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+            <h2 className="font-bold text-gray-900 dark:text-white">Edit Task</h2>
+            <button onClick={onClose} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-full text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <X size={18} />
+            </button>
         </div>
 
-        <div className="space-y-5">
-          {/* Text Input */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">標題</label>
-            <input 
-              type="text" 
-              value={editedTodo.text}
-              onChange={(e) => handleChange('text', e.target.value)}
-              className="w-full text-lg font-medium border-b border-gray-200 dark:border-gray-700 py-2 focus:outline-none focus:border-blue-500 bg-transparent text-gray-900 dark:text-white transition-colors"
-            />
-          </div>
-
-          {/* Date Picker */}
-          <div>
-            <label className="flex items-center text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                <Calendar size={14} className="mr-1" /> 日期
-            </label>
-            <input 
-              type="date"
-              value={editedTodo.date}
-              onChange={(e) => handleChange('date', e.target.value)}
-              className="w-full bg-gray-50 dark:bg-gray-800 rounded-xl px-4 py-3 text-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 transition-colors"
-            />
-          </div>
-
-          {/* Repeat Selector */}
-          <div>
-             <label className="flex items-center text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                <Repeat size={14} className="mr-1" /> 重複任務
-            </label>
-            <div className="flex space-x-2">
-                {(['none', 'daily', 'weekly', 'monthly'] as RepeatType[]).map((type) => (
-                    <button
-                        key={type}
-                        onClick={() => handleChange('repeat', type)}
-                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
-                            (editedTodo.repeat || 'none') === type 
-                            ? 'bg-blue-500 text-white shadow-md' 
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-                        }`}
-                    >
-                        {type === 'none' && '不重複'}
-                        {type === 'daily' && '每天'}
-                        {type === 'weekly' && '每週'}
-                        {type === 'monthly' && '每月'}
-                    </button>
-                ))}
+        <div className="p-6 space-y-6">
+            <div className="space-y-1">
+                <label className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Task Name</label>
+                <input 
+                  type="text" 
+                  value={text} 
+                  onChange={e => setText(e.target.value)}
+                  className="w-full text-xl font-semibold bg-transparent border-b-2 border-gray-100 dark:border-gray-700 focus:border-blue-500 dark:focus:border-blue-500 py-2 outline-none text-gray-900 dark:text-white transition-colors placeholder-gray-300"
+                  placeholder="What needs to be done?"
+                />
             </div>
-          </div>
 
-          {/* Time Range */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="flex items-center text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                 <Clock size={14} className="mr-1" /> 開始時間
-              </label>
-              <input 
-                type="time"
-                value={editedTodo.time || ''}
-                onChange={(e) => handleChange('time', e.target.value)}
-                className="w-full bg-gray-50 dark:bg-gray-800 rounded-xl px-4 py-3 text-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 transition-colors"
-              />
+            <div className="space-y-1">
+                <label className="flex items-center text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                    <Calendar size={12} className="mr-1" /> Date
+                </label>
+                <input 
+                    type="date" 
+                    value={date} 
+                    onChange={e => setDate(e.target.value)}
+                    className="w-full h-12 bg-gray-50 dark:bg-gray-800 rounded-lg px-3 outline-none text-sm text-gray-700 dark:text-gray-200 appearance-none"
+                />
             </div>
-            <div>
-              <label className="flex items-center text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                 <Clock size={14} className="mr-1" /> 結束時間
-              </label>
-              <input 
-                type="time"
-                value={editedTodo.endTime || ''}
-                onChange={(e) => handleChange('endTime', e.target.value)}
-                className="w-full bg-gray-50 dark:bg-gray-800 rounded-xl px-4 py-3 text-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 transition-colors"
-              />
+
+            <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                    <label className="flex items-center text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                        <Clock size={12} className="mr-1" /> Start Time
+                    </label>
+                    <input 
+                        type="time" 
+                        value={time} 
+                        onChange={e => setTime(e.target.value)}
+                        className="w-full h-12 bg-gray-50 dark:bg-gray-800 rounded-lg px-3 outline-none text-sm text-gray-700 dark:text-gray-200 appearance-none"
+                    />
+                </div>
+                <div className="space-y-1">
+                    <label className="flex items-center text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                        <Clock size={12} className="mr-1" /> End Time
+                    </label>
+                    <input 
+                        type="time" 
+                        value={endTime} 
+                        onChange={e => setEndTime(e.target.value)}
+                        className="w-full h-12 bg-gray-50 dark:bg-gray-800 rounded-lg px-3 outline-none text-sm text-gray-700 dark:text-gray-200 appearance-none"
+                    />
+                </div>
             </div>
-          </div>
 
-          {/* Description */}
-          <div>
-             <label className="flex items-center text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                <AlignLeft size={14} className="mr-1" /> 備註
-            </label>
-            <textarea 
-              rows={4}
-              value={editedTodo.description || ''}
-              onChange={(e) => handleChange('description', e.target.value)}
-              placeholder="新增詳細內容..."
-              className="w-full bg-gray-50 dark:bg-gray-800 rounded-xl px-4 py-3 text-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 resize-none transition-colors"
-            />
-          </div>
+            <div className="space-y-1">
+                <label className="flex items-center text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                    <AlignLeft size={12} className="mr-1" /> Description
+                </label>
+                <textarea 
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  rows={4}
+                  className="w-full bg-gray-50 dark:bg-gray-800 rounded-xl p-3 outline-none text-sm text-gray-700 dark:text-gray-200 resize-none"
+                  placeholder="Add details..."
+                />
+            </div>
 
-          {/* Action Buttons */}
-          <button 
-            onClick={() => {
-                onSave(editedTodo);
-                onClose();
-            }}
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-4 rounded-xl shadow-lg shadow-blue-200 dark:shadow-none transition-all active:scale-95"
-          >
-            儲存變更
-          </button>
+            <button 
+                onClick={handleSave}
+                className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-500/30 active:scale-[0.98] transition-all"
+            >
+                Save Changes
+            </button>
         </div>
       </div>
     </div>

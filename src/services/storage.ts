@@ -1,13 +1,9 @@
 import { Todo } from '../types';
 
-const STORAGE_KEY = 'zenflow_todos_v1';
+const STORAGE_KEY = 'zenflow_todos';
 
 export const saveTodos = (todos: Todo[]) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-  } catch (e) {
-    console.error('Failed to save todos', e);
-  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
 };
 
 export const loadTodos = (): Todo[] => {
@@ -15,7 +11,7 @@ export const loadTodos = (): Todo[] => {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored ? JSON.parse(stored) : [];
   } catch (e) {
-    console.error('Failed to load todos', e);
+    console.error("Failed to load todos from local storage", e);
     return [];
   }
 };

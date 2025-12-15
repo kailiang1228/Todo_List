@@ -1,6 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { auth, googleProvider } from '../services/firebaseConfig';
-import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { 
+  signInWithPopup, 
+  signInWithRedirect, 
+  getRedirectResult,
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  setPersistence, 
+  browserLocalPersistence 
+} from 'firebase/auth';
 
 interface LoginProps {
   onLogin: () => void;
@@ -11,20 +19,75 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Check for redirect result (for mobile login)
+  useEffect(() => {
+    const checkRedirect = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result) {
+          onLogin();
+        }
+      } catch (err: any) {
+        console.error("Redirect login error:", err);
+        setError(err.message || 'Login failed during redirect.');
+        alert(`Redirect Login Error: ${err.message}`);
+      }
+    };
+    checkRedirect();
+  }, [onLogin]);
 
   const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setError('');
+    
+    // Safety timeout
+    const timeoutId = setTimeout(() => {
+      if (isLoading) {
+        setIsLoading(false);
+        setError('Login timed out. Please try again.');
+      }
+    }, 30000); // 30s timeout
+
     try {
-      await signInWithPopup(auth, googleProvider);
-      onLogin();
+      // Detect Mobile & Standalone (PWA)
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
+
+      // If Mobile Browser -> Redirect (Avoids popup blockers)
+      // If Desktop OR Standalone PWA -> Popup (Better UX for PWA, keeps context)
+      if (isMobile && !isStandalone) {
+        await signInWithRedirect(auth, googleProvider);
+        // Page will redirect
+      } else {
+        const result = await signInWithPopup(auth, googleProvider);
+        clearTimeout(timeoutId);
+        
+        if (result.user) {
+          // For PWA, force a reload to ensure auth state is picked up correctly
+          if (isStandalone) {
+             window.location.reload();
+          } else {
+             onLogin();
+             setIsLoading(false);
+          }
+        }
+      }
     } catch (err: any) {
-      setError(err.message);
+      clearTimeout(timeoutId);
+      console.error("Login error:", err);
+      setError(err.message || 'Login failed. Please try again.');
+      setIsLoading(false);
     }
   };
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setIsLoading(true);
     try {
+      await setPersistence(auth, browserLocalPersistence);
       if (isRegistering) {
         await createUserWithEmailAndPassword(auth, email, password);
       } else {
@@ -33,6 +96,8 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
       onLogin();
     } catch (err: any) {
       setError(err.message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -43,7 +108,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
           {isRegistering ? '註冊帳號' : '登入 Todo List'}
         </h2>
         
-        {error && <p className="text-red-500 mb-4 text-sm">{error}</p>}
+        {error && <p className="text-red-500 mb-4 text-sm break-words bg-red-50 dark:bg-red-900/30 p-2 rounded">{error}</p>}
 
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div>
@@ -68,9 +133,10 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
           </div>
           <button
             type="submit"
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+            disabled={isLoading}
+            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
           >
-            {isRegistering ? '註冊' : '登入'}
+            {isLoading ? '處理中...' : (isRegistering ? '註冊' : '登入')}
           </button>
         </form>
 
@@ -87,7 +153,8 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
           <div className="mt-6">
             <button
               onClick={handleGoogleLogin}
-              className="w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
+              disabled={isLoading}
+              className="w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600 disabled:opacity-50"
             >
               <img className="h-5 w-5 mr-2" src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google logo" />
               使用 Google 登入

@@ -1,4 +1,5 @@
 {
-  "name": "ZenFlow Todo",
-  "description": "A minimalist, iOS-style todo list app with calendar integration and AI scheduling."
+  "name": "Todo",
+  "description": "A minimalist, iOS-style todo list app with calendar integration and AI scheduling.",
+  "requestFramePermissions": []
 }
